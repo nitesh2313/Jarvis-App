@@ -1,0 +1,35 @@
+name: Build Android APK
+on: [push, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
+
+      - name: Install Buildozer dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsqlite3-dev lld libffi-dev libssl-dev autoconf automake libtool pkg-config zlib1g-dev
+          pip install --upgrade pip
+          pip install buildozer cython==0.29.33 kivy
+
+      - name: Create Buildozer Spec with Requirements
+        run: |
+          buildozer init
+          sed -i 's/requirements = python3, kivy/requirements = python3, kivy, requests, pillow/' buildozer.spec
+
+      - name: Build with Buildozer
+        run: buildozer -v android debug
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v3
+        with:
+          name: Jarvis-APK
+          path: bin/*.apk
+          
